@@ -1,0 +1,1123 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobHub | Client Dashboard</title>
+
+
+<style>*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,Arial,sans-serif}
+:root{--navy:#191a3d;--purple:#6555d9;--bg:#f5f6fc}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:#252943}
+.layout{display:flex;min-height:100vh}
+
+.sidebar{
+width:255px;
+background:linear-gradient(165deg,#191b3d,#30245f,#5140a3);
+color:white;padding:30px 19px;
+position:fixed;height:100vh;z-index:5;
+box-shadow:8px 0 30px #20204a12
+}
+.logo{font-size:29px;font-weight:800;margin:5px 12px 48px}
+.logo span{color:#a99cff}
+.menu a{
+display:flex;gap:12px;
+text-decoration:none;color:#d0cde9;
+padding:15px 16px;margin:9px 0;
+border-radius:12px;cursor:pointer;
+transition:.25s;font-size:14px;font-weight:600
+}
+.menu a:nth-child(1):before{content:"⌂"}
+.menu a:nth-child(2):before{content:"♙"}
+.menu a:nth-child(3):before{content:"▣"}
+.menu a:hover,.menu a.active{
+background:linear-gradient(100deg,#6555d9,#9180f5);
+color:white;transform:translateX(4px);
+box-shadow:0 8px 20px #09092340
+}
+.logout{
+position:absolute;bottom:30px;left:25px;
+background:#ffffff18;color:white;
+border:1px solid #ffffff30;
+padding:13px 25px;border-radius:11px;
+cursor:pointer;width:calc(100% - 50px)
+}
+.logout:hover{background:#e84b66}
+
+.main{
+margin-left:255px;width:calc(100% - 255px);
+padding:34px 38px 50px
+}
+.topbar{
+display:flex;justify-content:space-between;
+align-items:center;margin-bottom:27px;gap:15px
+}
+.topbar h2{font-size:26px;color:#242744}
+.user-tag{
+background:white;padding:13px 19px;
+border-radius:13px;color:#5145ae;
+box-shadow:0 5px 20px #24264b0a;
+font-weight:700
+}
+.welcome{
+position:relative;overflow:hidden;
+background:linear-gradient(115deg,#5142b5,#7162dc,#9b88f4);
+padding:38px;border-radius:22px;
+color:white;margin-bottom:25px;
+box-shadow:0 14px 30px #6253c52b
+}
+.welcome:after{
+content:"";position:absolute;width:220px;height:220px;
+border:35px solid #ffffff18;border-radius:50%;
+right:5%;top:-110px
+}
+.welcome h1{font-size:30px;margin-bottom:12px}
+.welcome p{color:#efedff;font-size:14px}
+
+.stats{
+display:grid;grid-template-columns:repeat(3,1fr);
+gap:19px;margin-bottom:30px
+}
+.stat,.card{
+background:white;padding:24px;
+border-radius:17px;
+box-shadow:0 5px 24px #27284a0b;
+border:1px solid #eeeff7
+}
+.stat{transition:.25s;position:relative;overflow:hidden}
+.stat:hover{transform:translateY(-5px)}
+.stat:after{
+content:"";position:absolute;width:75px;height:75px;
+border-radius:50%;right:-22px;top:-22px;
+background:#f0edff
+}
+.stat p{color:#7b8198;margin-bottom:12px;font-size:13px;font-weight:600}
+.stat h2{font-size:30px;color:#6555d9}
+.stat:nth-child(2) h2{color:#e18a45}
+.stat:nth-child(3) h2{color:#239b83}
+
+.section-title{
+font-size:22px;margin:30px 0 17px;color:#272b49
+}
+.profile{
+display:flex;align-items:center;gap:18px;
+margin-bottom:24px;padding-bottom:21px;
+border-bottom:1px solid #f0f0f6
+}
+.avatar{
+width:72px;height:72px;
+background:linear-gradient(135deg,#e9e4ff,#d9d0ff);
+color:#5949b8;border:4px solid #f7f5ff;
+border-radius:22px;display:grid;place-items:center;
+font-size:27px;font-weight:800
+}
+.profile h3{margin-bottom:7px;font-size:19px}
+.profile p{color:#7b8198;font-size:14px}
+
+.details{
+display:grid;grid-template-columns:1fr 1fr;gap:13px
+}
+.detail{
+background:#f8f8fd;padding:16px 17px;
+border-radius:12px;border:1px solid #f0eff8
+}
+.detail small{
+color:#8589a0;display:block;margin-bottom:8px;
+font-size:11px;text-transform:uppercase;
+letter-spacing:.7px;font-weight:700
+}
+.detail p{overflow-wrap:anywhere;color:#343854;font-size:14px}
+
+.btn{
+border:0;padding:12px 19px;border-radius:10px;
+background:linear-gradient(100deg,#5848bd,#8170e7);
+color:white;cursor:pointer;margin:18px 6px 3px 0;
+font-weight:700;box-shadow:0 5px 13px #6253c52a;
+transition:.2s
+}
+.btn:hover{transform:translateY(-2px)}
+.btn.secondary{background:#eeecfb;color:#5141b5;box-shadow:none}
+
+.edit-form{
+display:none;margin-top:22px;padding:22px;
+background:#faf9ff;border:1px solid #eae7fc;
+border-radius:14px
+}
+.edit-form h3{margin-bottom:18px}
+.edit-form input,.edit-form textarea{
+width:100%;padding:13px 14px;
+border:1px solid #e2e2ef;border-radius:9px;
+margin:8px 0 15px;outline:none;background:white
+}
+.edit-form input:focus,.edit-form textarea:focus{
+border-color:#8272e8;box-shadow:0 0 0 3px #8272e81a
+}
+.edit-form label{font-size:12px;font-weight:700;color:#555873}
+
+.job-list{
+display:grid;grid-template-columns:repeat(2,1fr);gap:17px
+}
+.job{
+background:white;padding:22px;border-radius:16px;
+border:1px solid #eeeff7;
+box-shadow:0 5px 20px #27284a09;transition:.2s
+}
+.job:hover{
+transform:translateY(-4px);
+box-shadow:0 12px 25px #27284a13
+}
+.job h3{margin:7px 0 14px;color:#292d4b;font-size:18px}
+.job p{color:#777d94;margin:9px 0;font-size:13px}
+.job p:first-of-type{color:#5e50bd;font-weight:700}
+.job .btn{margin-top:12px}
+
+/* Professional Applications Design */
+
+.application-summary {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.application-summary > div {
+    background: linear-gradient(120deg, #ffffff, #f8f7ff);
+    border: 1px solid #eae8fa;
+    padding: 22px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px #27284a08;
+}
+
+.application-summary span {
+    color: #8589a0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.application-summary h2 {
+    color: #6555d9;
+    font-size: 27px;
+    margin-top: 10px;
+}
+
+.application-list {
+    display: grid;
+    gap: 16px;
+}
+
+.application-card {
+    background: white;
+    border: 1px solid #eeeff7;
+    border-radius: 16px;
+    padding: 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 5px 20px #27284a08;
+    transition: .2s;
+}
+
+.application-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px #27284a12;
+}
+
+.application-card h3 {
+    color: #292d4b;
+    margin-bottom: 9px;
+    font-size: 17px;
+}
+
+.application-card p {
+    color: #8589a0;
+    font-size: 13px;
+    margin: 6px 0;
+}
+
+.application-status {
+    background: #fff3dc;
+    color: #bd8126;
+    padding: 8px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.empty-applications {
+    background: white;
+    text-align: center;
+    padding: 45px 20px;
+    border: 1px dashed #d9d5ef;
+    border-radius: 16px;
+}
+
+.empty-applications h3 {
+    margin: 12px 0 8px;
+    color: #343854;
+}
+
+.empty-applications p {
+    color: #8589a0;
+    font-size: 13px;
+}
+
+@media(max-width:600px) {
+    .application-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .application-card {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+@media(max-width:900px){
+.sidebar{width:210px}
+.main{margin-left:210px;width:calc(100% - 210px);padding:25px}
+.job-list{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+.layout{display:block}
+.sidebar{position:relative;width:100%;height:auto;padding:16px}
+.logo{margin:5px 10px 16px}
+.menu{display:flex;overflow-x:auto;gap:5px}
+.menu a{white-space:nowrap;padding:10px 12px;font-size:13px;margin:0}
+.logout{position:static;margin:14px 5px 0;width:auto}
+.main{margin:0;width:100%;padding:18px 14px 35px}
+.topbar{align-items:flex-start;flex-wrap:wrap}
+.stats{grid-template-columns:1fr;gap:12px}
+.details{grid-template-columns:1fr}
+.welcome{padding:27px 23px}
+.welcome h1{font-size:23px}
+}
+.menu a:nth-child(4):before {
+    content: "▤";
+}
+/* MY RESUME PROFESSIONAL DESIGN */
+
+.resume-panel {
+    margin-top: 28px;
+    padding: 25px;
+    background: #ffffff;
+    border: 1px solid #e9e8f3;
+    border-radius: 17px;
+    box-shadow: 0 5px 22px #27284a09;
+}
+
+.resume-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #eeeef5;
+}
+
+.resume-header h3 {
+    font-size: 19px;
+    color: #292d4b;
+    margin-bottom: 8px;
+}
+
+.resume-header p {
+    color: #8589a0;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.resume-pdf-icon {
+    background: #fff0f0;
+    color: #dc5353;
+    padding: 9px 13px;
+    border-radius: 9px;
+    font-weight: 800;
+    font-size: 12px;
+}
+
+.resume-content {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #f9f8ff;
+    border: 1px solid #efedfa;
+    padding: 20px;
+    border-radius: 13px;
+    margin-top: 20px;
+}
+
+.resume-file-icon {
+    width: 52px;
+    height: 52px;
+    background: #eeeaff;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 25px;
+    flex-shrink: 0;
+}
+
+.resume-file-info {
+    min-width: 0;
+}
+
+.resume-file-info h4 {
+    color: #343854;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    margin-bottom: 7px;
+}
+
+.resume-file-info p {
+    color: #8589a0;
+    font-size: 12px;
+}
+
+.resume-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.resume-upload-btn,
+.resume-view-btn {
+    padding: 12px 18px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.resume-upload-btn {
+    background: linear-gradient(100deg,#5848bd,#8170e7);
+    color: white;
+    cursor: pointer;
+}
+
+.resume-view-btn {
+    background: #eeecfb;
+    color: #5141b5;
+    border: none;
+    cursor: pointer;
+}
+
+.resume-view-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.resume-note {
+    color: #9295a8;
+    font-size: 12px;
+    margin-top: 17px;
+}
+
+@media(max-width:600px) {
+    .resume-panel {
+        padding: 17px;
+    }
+
+    .resume-content {
+        padding: 14px;
+    }
+}
+
+/* My Applications Layout Fix */
+#applications {
+    display: block !important;
+    position: relative !important;
+    margin-left: 255px !important;
+    width: calc(100% - 255px) !important;
+    padding: 25px 38px !important;
+    box-sizing: border-box !important;
+    float: none !important;
+    clear: both !important;
+}
+
+#applications .application-summary,
+#applications .application-list {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+    #applications {
+        margin-left: 210px !important;
+        width: calc(100% - 210px) !important;
+        padding: 25px !important;
+    }
+}
+
+@media (max-width: 600px) {
+    #applications {
+        margin-left: 0 !important;
+        width: 100% !important;
+        padding: 18px 14px !important;
+    }
+}
+/* Latest Jobs Layout Fix */
+#jobs {
+    display: block !important;
+    position: relative !important;
+    margin-left: 255px !important;
+    width: calc(100% - 255px) !important;
+    padding: 25px 38px !important;
+    box-sizing: border-box !important;
+    float: none !important;
+    clear: both !important;
+}
+
+#jobs .job-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    width: 100%;
+}
+
+@media (max-width: 900px) {
+    #jobs {
+        margin-left: 210px !important;
+        width: calc(100% - 210px) !important;
+        padding: 25px !important;
+    }
+
+    #jobs .job-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    #jobs {
+        margin-left: 0 !important;
+        width: 100% !important;
+        padding: 18px 14px !important;
+    }
+}
+</style>
+
+</head>
+
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+    <div class="logo">Job<span>Hub.</span></div>
+    <nav class="menu">
+    <a class="active" href="#dashboard">Dashboard</a>
+    <a href="#profile">My Profile</a>
+    <a href="#jobs">Latest Jobs</a>
+    <a href="#applications">My Applications</a>
+</nav>
+    <button class="logout" onclick="logout()">Logout ↗</button>
+</aside>
+
+<main class="main">
+    <div class="topbar">
+        <h2>Client Dashboard</h2>
+        <div class="user-tag" id="topUser">Welcome!</div>
+    </div>
+
+    <section class="welcome" id="dashboard">
+        <h1>Hello, <span id="welcomeName">User</span> 👋</h1>
+        <p>Welcome to your JobHub dashboard. Find your next career opportunity!</p>
+    </section>
+
+    <section class="stats">
+
+    <div class="stat" onclick="openDashboardSection('applications')">
+        <p>Applied Jobs</p>
+        <h2 id="appliedCount">0</h2>
+        <small>View Applications →</small>
+    </div>
+
+    <div class="stat" onclick="openDashboardSection('savedJobs')">
+        <p>Saved Jobs</p>
+        <h2 id="savedCount">0</h2>
+        <small>View Saved Jobs →</small>
+    </div>
+
+    <div class="stat" onclick="openDashboardSection('jobs')">
+        <p>Available Jobs</p>
+        <h2 id="availableCount">0</h2>
+        <small>Explore Jobs →</small>
+    </div>
+
+</section>
+
+    <section id="profile">
+        <h2 class="section-title">My Profile</h2>
+        <div class="card">
+            <div class="profile">
+                <div class="avatar" id="avatar">U</div>
+                <div>
+                    <h3 id="profileName">Loading...</h3>
+                    <p id="profileEmail">Loading...</p>
+                </div>
+            </div>
+
+            <div class="details">
+                <div class="detail"><small>Phone</small><p id="showPhone">Not added</p></div>
+                <div class="detail"><small>Location</small><p id="showLocation">Not added</p></div>
+                <div class="detail"><small>Education</small><p id="showEducation">Not added</p></div>
+                <div class="detail"><small>College</small><p id="showCollege">Not added</p></div>
+                <div class="detail" style="grid-column:1/-1"><small>Skills</small><p id="showSkills">Not added</p></div>
+                <div class="detail" style="grid-column:1/-1"><small>About Me</small><p id="showAbout">Not added</p></div>
+            </div>
+
+            <button class="btn" onclick="showEdit()">✎ Edit Profile</button>
+
+            <div class="edit-form" id="editForm">
+                <h3>Edit Your Details</h3>
+                <label>Phone</label>
+                <input id="phone" placeholder="Enter phone number">
+                <label>Location</label>
+                <input id="location" placeholder="Enter your location">
+                <label>Education</label>
+                <input id="education" placeholder="Enter education">
+                <label>College</label>
+                <input id="college" placeholder="Enter college name">
+                <label>Skills</label>
+                <input id="skills" placeholder="Java, Python, HTML, CSS">
+                <label>About Me</label>
+                <textarea id="about" rows="4" placeholder="Write about yourself"></textarea>
+                <button class="btn" onclick="saveProfile()">Save Profile</button>
+                <button class="btn secondary" onclick="hideEdit()">Cancel</button>
+            </div>
+    <!-- Professional Resume Card -->
+<div class="resume-panel">
+
+    <div class="resume-header">
+        <div>
+            <h3>My Resume</h3>
+            <p>Keep your resume updated to improve your job opportunities.</p>
+        </div>
+        <div class="resume-pdf-icon">PDF</div>
+    </div>
+
+    <div class="resume-content">
+        <div class="resume-file-icon">📄</div>
+
+        <div class="resume-file-info">
+            <h4 id="resumeFileName">No resume uploaded</h4>
+            <p id="resumeStatus">Upload your latest resume in PDF format</p>
+        </div>
+    </div>
+
+    <div class="resume-actions">
+        <label for="resumeFile" class="resume-upload-btn">
+            ⬆ Upload Resume
+        </label>
+
+        <input
+            type="file"
+            id="resumeFile"
+            accept=".pdf,application/pdf"
+            hidden
+        >
+
+        <button type="button" class="resume-view-btn" disabled>
+            View Resume
+        </button>
+    </div>
+
+    <p class="resume-note">
+        <span>ⓘ</span> PDF format only. Maximum file size: 5 MB.
+    </p>
+
+    </div>
+</div>
+        </div>
+    </section>
+
+    <section id="jobs">
+        <h2 class="section-title">Latest Jobs</h2>
+        <div class="job-list" id="jobList">
+            <p>Loading jobs...</p>
+        </div>
+    </section>
+
+<section id="savedJobs" class="section">
+    <h2>My Saved Jobs</h2>
+    <p>Jobs you have saved will appear here.</p>
+
+    <div id="savedJobsList" class="job-list">
+        <p>No saved jobs yet.</p>
+    </div>
+</section>
+
+<!-- My Applications Section -->
+<section id="applications" class="applications-section">
+
+    <h2 class="section-title">My Applications</h2>
+
+    <p style="color:#8589a0;margin-bottom:20px;font-size:14px;">
+        Track and manage all your job applications in one place.
+    </p>
+
+    <div class="application-summary">
+        <div>
+            <span>Total Applications</span>
+            <h2 id="totalApplications">0</h2>
+        </div>
+
+        <div>
+            <span>Pending Applications</span>
+            <h2 id="pendingApplications">0</h2>
+        </div>
+    </div>
+
+    <div id="applicationsList" class="application-list">
+        <div class="empty-applications">
+            <div style="font-size:38px;">📂</div>
+            <h3>No Applications Yet</h3>
+            <p>Apply for jobs to see your applications here.</p>
+        </div>
+    </div>
+
+</section>
+</main>
+</div>
+
+<script>
+const API = "/api";
+let currentUser = {};
+
+function openDashboardSection(sectionId) {
+    const section = document.getElementById(sectionId);
+
+    if (!section) {
+        alert("Section not found!");
+        return;
+    }
+
+    section.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+async function loadUser(){
+    try{
+        const response = await fetch(API + "/me", {credentials:"include"});
+        if(!response.ok){
+            alert("Please login first.");
+            window.location.href="index.html";
+            return;
+        }
+
+        const user = await response.json();
+        if(user.role !== "client"){
+            alert("Client account required.");
+            window.location.href="index.html";
+            return;
+        }
+
+        currentUser = user;
+        displayProfile(user);
+
+    }catch(error){
+        console.error(error);
+        alert("Backend server connection failed. Please start Flask server.");
+    }
+}
+
+function displayProfile(p){
+    const name = p.name || "User";
+    document.getElementById("welcomeName").textContent = name;
+    document.getElementById("topUser").textContent = "Welcome, " + name;
+    document.getElementById("profileName").textContent = name;
+    document.getElementById("profileEmail").textContent = p.email || "";
+    document.getElementById("avatar").textContent = name.charAt(0).toUpperCase();
+
+    document.getElementById("showPhone").textContent = p.phone || "Not added";
+    document.getElementById("showLocation").textContent = p.location || "Not added";
+    document.getElementById("showEducation").textContent = p.education || "Not added";
+    document.getElementById("showCollege").textContent = p.college || "Not added";
+    document.getElementById("showSkills").textContent = p.skills || "Not added";
+    document.getElementById("showAbout").textContent = p.about || "Not added";
+
+    ["phone","location","education","college","skills","about"].forEach(id=>{
+        document.getElementById(id).value = p[id] || "";
+    });
+}
+
+function showEdit(){
+    document.getElementById("editForm").style.display="block";
+}
+function hideEdit(){
+    document.getElementById("editForm").style.display="none";
+}
+
+async function saveProfile(){
+    const data = {
+        phone:document.getElementById("phone").value,
+        location:document.getElementById("location").value,
+        education:document.getElementById("education").value,
+        college:document.getElementById("college").value,
+        skills:document.getElementById("skills").value,
+        about:document.getElementById("about").value
+    };
+
+    try{
+        const response = await fetch(API + "/profile",{
+            method:"PUT",
+            headers:{"Content-Type":"application/json"},
+            credentials:"include",
+            body:JSON.stringify(data)
+        });
+
+        const result = await response.json();
+        if(!response.ok){
+            alert(result.error || "Profile save failed.");
+            return;
+        }
+
+        currentUser = {...currentUser,...data};
+        displayProfile(currentUser);
+        hideEdit();
+        alert("Profile saved successfully in database!");
+
+    }catch(error){
+        console.error(error);
+        alert("Unable to connect to backend server.");
+    }
+}
+
+async function loadJobs() {
+    try {
+        const response = await fetch(API + "/jobs");
+        const jobs = await response.json();
+
+        const list = document.getElementById("jobList");
+        list.innerHTML = "";
+
+        const items = Array.isArray(jobs) ? jobs : (jobs.jobs || []);
+
+        document.getElementById("availableCount").textContent = items.length;
+
+        if (items.length === 0) {
+            list.innerHTML = "<p>No jobs available right now.</p>";
+            return;
+        }
+
+        items.forEach(job => {
+            const card = document.createElement("div");
+            card.className = "job";
+
+            const title = document.createElement("h3");
+            title.textContent = job.title || "Job Opportunity";
+
+            const companyName = job.company || job.company_name || "Company";
+
+            const company = document.createElement("p");
+            company.textContent = "Company: " + companyName;
+
+            const location = document.createElement("p");
+            location.textContent = "Location: " + (job.location || "Not specified");
+
+            const salary = document.createElement("p");
+            salary.textContent = "Salary: " + (job.salary || "Not specified");
+
+            const type = document.createElement("p");
+            type.textContent = "Job Type: " + (job.job_type || job.type || "Not specified");
+
+            const saveButton = document.createElement("button");
+            saveButton.className = "btn secondary";
+
+            const alreadySaved = getSavedJobs().some(
+                saved => String(saved.id) === String(job.id)
+            );
+
+            saveButton.textContent = alreadySaved ? "✓ Saved" : "♡ Save Job";
+
+            saveButton.onclick = function () {
+                saveJob({
+                    id: job.id,
+                    title: job.title,
+                    company: companyName,
+                    location: job.location,
+                    salary: job.salary,
+                    job_type: job.job_type || job.type
+                });
+
+                saveButton.textContent = "✓ Saved";
+            };
+
+            card.append(title, company, location, salary, type, saveButton);
+            list.appendChild(card);
+        });
+
+        loadSavedJobs();
+
+    } catch (error) {
+        console.error(error);
+        document.getElementById("jobList").innerHTML =
+            "<p>Unable to load jobs.</p>";
+    }
+}
+async function logout(){
+    try{
+        await fetch(API + "/logout",{
+            method:"POST",
+            credentials:"include"
+        });
+    }catch(error){
+        console.error(error);
+    }
+    localStorage.removeItem("jobhubUser");
+    localStorage.removeItem("jobhub_token");
+    window.location.href="index.html";
+}
+
+
+// SAVE AND LOAD JOBS
+
+function getSavedJobs() {
+    return JSON.parse(
+        localStorage.getItem("jobhubSavedJobs") || "[]"
+    );
+}
+
+function saveJob(job) {
+    const savedJobs = getSavedJobs();
+
+    const alreadySaved = savedJobs.some(
+        saved => String(saved.id) === String(job.id)
+    );
+
+    if (alreadySaved) {
+        alert("This job is already saved!");
+        return;
+    }
+
+    savedJobs.push(job);
+
+    localStorage.setItem(
+        "jobhubSavedJobs",
+        JSON.stringify(savedJobs)
+    );
+
+    loadSavedJobs();
+
+    alert("Job saved successfully!");
+}
+
+function loadSavedJobs() {
+    const savedJobs = getSavedJobs();
+    const list = document.getElementById("savedJobsList");
+
+    document.getElementById("savedCount").textContent =
+        savedJobs.length;
+
+    if (savedJobs.length === 0) {
+        list.innerHTML = "<p>No saved jobs yet.</p>";
+        return;
+    }
+
+    list.innerHTML = "";
+
+    savedJobs.forEach(job => {
+        const card = document.createElement("div");
+        card.className = "job";
+
+        const title = document.createElement("h3");
+        title.textContent = job.title || "Job Opportunity";
+
+        const company = document.createElement("p");
+        company.textContent = "Company: " + (job.company || "Company");
+
+        const location = document.createElement("p");
+        location.textContent = "Location: " + (job.location || "Not specified");
+
+        const removeButton = document.createElement("button");
+        removeButton.className = "btn secondary";
+        removeButton.textContent = "Remove Saved Job";
+
+        removeButton.onclick = function () {
+            const updatedJobs = getSavedJobs().filter(
+                saved => String(saved.id) !== String(job.id)
+            );
+
+            localStorage.setItem(
+                "jobhubSavedJobs",
+                JSON.stringify(updatedJobs)
+            );
+
+            loadSavedJobs();
+        };
+
+        card.append(title, company, location, removeButton);
+        list.appendChild(card);
+    });
+}
+
+function loadApplications() {
+    const user = JSON.parse(
+        localStorage.getItem("jobhubUser") || "{}"
+    );
+
+    const allApplications = JSON.parse(
+        localStorage.getItem("jobhubApplications") || "[]"
+    );
+
+    const myApplications = allApplications.filter(
+        app => app.email === (currentUser.email || user.email)
+    );
+
+    const list = document.getElementById("applicationsList");
+
+    const total = myApplications.length;
+
+    const pending = myApplications.filter(
+        app => !app.status || app.status.toLowerCase() === "pending"
+    ).length;
+
+    document.getElementById("appliedCount").textContent = total;
+    document.getElementById("totalApplications").textContent = total;
+    document.getElementById("pendingApplications").textContent = pending;
+
+    if (total === 0) {
+        list.innerHTML = `
+            <div class="empty-applications">
+                <div style="font-size:38px;">📂</div>
+                <h3>No Applications Yet</h3>
+                <p>Apply for jobs to see your applications here.</p>
+            </div>`;
+        return;
+    }
+
+    list.innerHTML = myApplications.map(app => `
+        <div class="application-card">
+            <div>
+                <h3>${app.title || "Job Opportunity"}</h3>
+                <p>🏢 Company: ${app.company || "Company"}</p>
+                <p>📧 Email: ${app.email || ""}</p>
+            </div>
+
+            <span class="application-status">
+                ${app.status || "Pending"}
+            </span>
+        </div>
+    `).join("");
+}
+
+loadUser().then(() => {
+    loadApplications();
+});
+
+loadJobs();
+// RESUME UPLOAD FUNCTIONALITY
+
+const resumeInput = document.getElementById("resumeFile");
+
+if (resumeInput) {
+    resumeInput.addEventListener("change", async function () {
+
+        const file = this.files[0];
+
+        if (!file) return;
+
+        if (file.type !== "application/pdf") {
+            alert("Please select a PDF file only.");
+            this.value = "";
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert("File size must be less than 5 MB.");
+            this.value = "";
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("resume", file);
+
+        try {
+            const response = await fetch(
+                API + "/resume/upload",
+                {
+                    method: "POST",
+                    credentials: "include",
+                    body: formData
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                alert(result.error || "Resume upload failed.");
+                return;
+            }
+
+            document.getElementById("resumeFileName").textContent = file.name;
+            document.getElementById("resumeStatus").textContent =
+                "Resume uploaded successfully!";
+
+            const viewButton = document.querySelector(".resume-view-btn");
+            viewButton.disabled = false;
+
+            alert("Resume uploaded successfully!");
+
+        } catch (error) {
+            console.error(error);
+            alert("Backend connection failed.");
+        }
+
+        this.value = "";
+    });
+}
+
+
+// VIEW RESUME BUTTON
+
+const viewResumeButton = document.querySelector(".resume-view-btn");
+
+if (viewResumeButton) {
+    viewResumeButton.addEventListener("click", function () {
+        window.open(
+            API + "/resume/view",
+            "_blank"
+        );
+    });
+}
+// LOAD SAVED RESUME
+
+async function loadResume() {
+    try {
+        const response = await fetch(
+            API + "/me",
+            { credentials: "include" }
+        );
+
+        if (!response.ok) return;
+
+        const user = await response.json();
+
+        const fileName = document.getElementById("resumeFileName");
+        const status = document.getElementById("resumeStatus");
+        const viewButton = document.querySelector(".resume-view-btn");
+
+        if (user.resume_filename) {
+            fileName.textContent = "Resume uploaded";
+            status.textContent = "Your resume is saved successfully.";
+            viewButton.disabled = false;
+        } else {
+            fileName.textContent = "No resume uploaded";
+            status.textContent = "Upload your latest resume in PDF format";
+            viewButton.disabled = true;
+        }
+
+    } catch (error) {
+        console.error("Resume loading error:", error);
+    }
+}
+
+loadResume();
+loadSavedJobs();
+</script>
+</body>
+</html>

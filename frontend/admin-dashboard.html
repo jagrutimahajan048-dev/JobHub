@@ -1,0 +1,495 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobHub | Admin Dashboard</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;
+    font-family:Arial,sans-serif}
+
+    body{background:#f4f5fb;color:#252642}
+
+.layout{display:flex;
+    min-height:100vh}
+
+.sidebar{width:245px;background:#191a3d;
+    color:white;padding:25px 16px;
+    flex-shrink:0}
+
+.logo{font-size:27px;font-weight:bold;
+    margin-bottom:35px;padding-left:12px}
+
+.logo span{color:#8d82ff}
+
+.nav a{display:block;padding:14px 16px;color:#c9c9df;text-decoration:none;border-radius:9px;
+    margin:7px 0;cursor:pointer}
+
+.nav a:hover,.nav a.active{background:#6557d9;
+    color:white}
+
+
+.main{flex:1;padding:28px;
+    min-width:0}
+
+.topbar{display:flex;justify-content:space-between;
+    align-items:center;margin-bottom:28px;gap:15px}
+
+.topbar h1{font-size:25px}
+
+.admin{background:white;padding:12px 18px;
+    border-radius:10px;font-weight:bold}
+
+.welcome{margin-bottom:25px;
+    color:#777}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+
+.stat{background:white;padding:22px;border-radius:13px;box-shadow:0 3px 15px #1717470b}
+
+.stat p{color:#777;font-size:14px;margin-bottom:13px}
+
+
+.stat h2{font-size:28px;color:#6557d9}
+
+.panel{background:white;padding:23px;border-radius:13px;margin-top:25px}
+
+.panel h2{font-size:19px;margin-bottom:18px}
+
+table{width:100%;border-collapse:collapse}
+
+th,td{text-align:left;padding:14px 10px;border-bottom:1px solid #eee;font-size:14px}
+th{color:#777}
+.status{padding:6px 10px;border-radius:20px;background:#fff3d8;color:#a36a00;font-size:12px}
+
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.layout{display:block}.sidebar{width:100%}.nav{display:flex;overflow-x:auto}.nav a{white-space:nowrap}.main{padding:17px}.stats{grid-template-columns:1fr 1fr}.topbar h1{font-size:20px}}
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+<div class="logo">Job<span>Hub</span></div>
+<nav class="nav">
+<a class="active" onclick="showSection('dashboard',this)">▦ Dashboard</a>
+<a onclick="showSection('users',this)">♙ All Users</a>
+<a onclick="showSection('clients',this)">♧ Clients</a>
+<a onclick="showSection('companies',this)">▣ Companies</a>
+<a onclick="showSection('jobs',this)">▤ Manage Jobs</a>
+<a onclick="showSection('applications',this)">▧ Applications</a>
+<a onclick="logout()">↪ Logout</a>
+</nav>
+</aside>
+
+<main class="main">
+<div class="topbar">
+<h1>Admin Dashboard</h1>
+<div class="admin">Administrator</div>
+</div>
+
+<p class="welcome">Welcome to JobHub Administration Panel.</p>
+
+<section id="dashboard">
+<div class="stats">
+<div class="stat" onclick="showSection('users', document.querySelectorAll('.nav a')[1])" style="cursor:pointer">
+    <p>Total Users</p>
+    <h2 id="totalUsers">--</h2>
+</div>
+<div class="stat" onclick="showSection('clients', document.querySelectorAll('.nav a')[2])" style="cursor:pointer">
+    <p>Registered Clients</p>
+    <h2 id="totalClients">--</h2>
+</div>
+
+<div class="stat" onclick="showSection('companies', document.querySelectorAll('.nav a')[3])" style="cursor:pointer">
+    <p>Companies</p>
+    <h2 id="totalCompanies">--</h2>
+</div>
+
+<div class="stat" onclick="showSection('jobs', document.querySelectorAll('.nav a')[4])" style="cursor:pointer">
+    <p>Total Jobs</p>
+    <h2 id="totalJobs">--</h2>
+</div>
+
+</div>
+<div class="panel">
+<h2>Admin Overview</h2>
+<p>Manage registered users, companies, job postings and applications from one place.</p>
+</div>
+</section>
+
+<section id="users" class="panel" hidden><h2>All Users</h2><div id="usersList">Loading...</div></section>
+<section id="clients" class="panel" hidden><h2>Client Management</h2><div id="clientsList">Loading...</div></section>
+<section id="companies" class="panel" hidden><h2>Company Management</h2><div id="companiesList">Loading...</div></section>
+<section id="jobs" class="panel" hidden><h2>Job Management</h2><div id="jobsList">Loading...</div></section>
+<section id="applications" class="panel" hidden><h2>Applications</h2><div id="applicationsList">Coming soon</div></section>
+
+</main>
+</div>
+
+<script>
+const API = "/api";
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+async function apiFetch(url, options = {}) {
+    const response = await fetch(API + url, {
+        ...options,
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+            ...options.headers
+        }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.error || "Something went wrong");
+    }
+
+    return data;
+}
+
+// ADMIN LOGIN VERIFICATION
+async function checkAdmin() {
+    try {
+        const user = await apiFetch("/me");
+
+        if (user.role !== "admin") {
+            alert("Admin access required!");
+            window.location.href = "index.html";
+            return;
+        }
+
+        document.querySelector(".admin").textContent =
+            "Administrator: " + user.name;
+
+        loadStats();
+
+    } catch (error) {
+        alert("Please login with your admin account first.");
+        window.location.href = "index.html";
+    }
+}
+
+// DASHBOARD STATISTICS
+async function loadStats() {
+    try {
+        const data = await apiFetch("/admin/stats");
+
+        document.getElementById("totalUsers").textContent = data.total_users;
+        document.getElementById("totalClients").textContent = data.total_clients;
+        document.getElementById("totalCompanies").textContent = data.total_companies;
+        document.getElementById("totalJobs").textContent = data.total_jobs;
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// SECTION NAVIGATION
+function showSection(id, link) {
+    document.querySelectorAll("main section").forEach(section => {
+        section.hidden = true;
+    });
+
+    document.getElementById(id).hidden = false;
+
+    document.querySelectorAll(".nav a").forEach(a => {
+        a.classList.remove("active");
+    });
+
+    link.classList.add("active");
+
+    if (id === "users") loadUsers();
+    if (id === "clients") loadClients();
+    if (id === "companies") loadCompanies();
+    if (id === "jobs") loadJobs();
+    if (id === "applications") loadApplications();
+}
+
+// ALL USERS
+async function loadUsers() {
+    const box = document.getElementById("usersList");
+    box.innerHTML = "Loading...";
+
+    try {
+        const users = await apiFetch("/admin/users");
+
+        if (!users.length) {
+            box.innerHTML = "No registered users found.";
+            return;
+        }
+
+        box.innerHTML = `
+        <div style="overflow-x:auto">
+        <table>
+        <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Phone</th></tr>
+        ${users.map(user => `
+            <tr>
+                <td>${user.id}</td>
+                <td>${escapeHTML(user.name)}</td>
+                <td>${escapeHTML(user.email)}</td>
+                <td>${escapeHTML(user.role)}</td>
+                <td>${escapeHTML(user.phone)}</td>
+            </tr>
+        `).join("")}
+        </table></div>`;
+
+    } catch (error) {
+        box.textContent = error.message;
+    }
+}
+
+// CLIENT MANAGEMENT
+async function loadClients() {
+    const box = document.getElementById("clientsList");
+    box.innerHTML = "Loading...";
+
+    try {
+        const users = await apiFetch("/admin/users");
+        const clients = users.filter(user => user.role === "client");
+
+        if (!clients.length) {
+            box.innerHTML = "No clients registered yet.";
+            return;
+        }
+
+        box.innerHTML = `
+        <div style="overflow-x:auto">
+        <table>
+        <tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Location</th></tr>
+        ${clients.map(user => `
+            <tr>
+                <td>${user.id}</td>
+                <td>${escapeHTML(user.name)}</td>
+                <td>${escapeHTML(user.email)}</td>
+                <td>${escapeHTML(user.phone)}</td>
+                <td>${escapeHTML(user.location)}</td>
+            </tr>
+        `).join("")}
+        </table></div>`;
+
+    } catch (error) {
+        box.textContent = error.message;
+    }
+}
+
+// COMPANY MANAGEMENT
+
+// COMPANY MANAGEMENT
+async function loadCompanies() {
+    const box = document.getElementById("companiesList");
+    box.innerHTML = "Loading...";
+
+    try {
+        const companies = await apiFetch("/admin/companies");
+
+        if (!companies.length) {
+            box.innerHTML = "No companies registered yet.";
+            return;
+        }
+
+        box.innerHTML = `
+        <div style="overflow-x:auto">
+        <table>
+        <tr>
+            <th>ID</th>
+            <th>Company</th>
+            <th>Owner</th>
+            <th>Email</th>
+            <th>Location</th>
+            <th>Verification</th>
+            <th>Actions</th>     
+        </tr>
+        ${companies.map(company => `
+            <tr>
+                <td>${company.id}</td>
+                <td>${escapeHTML(company.company_name)}</td>
+                <td>${escapeHTML(company.owner_name)}</td>
+                <td>${escapeHTML(company.email)}</td>
+                <td>${escapeHTML(company.location)}</td>
+                <td>${company.is_verified ? "Verified" : "Not Verified"}</td>
+                <td>
+    <button onclick="editCompany(${company.id}, '${escapeHTML(company.company_name).replace(/'/g, "\\'")}')">
+        Edit
+    </button>
+
+    <button onclick="toggleCompanyVerification(${company.id}, ${!company.is_verified})">
+        ${company.is_verified ? "Unverify" : "Verify"}
+    </button>
+</td>
+            </tr>
+        `).join("")}
+        </table></div>`;
+
+    } catch (error) {
+        box.textContent = error.message;
+    }
+}
+
+// EDIT COMPANY NAME
+async function editCompany(id, oldName) {
+    const newName = prompt("Enter new company name:", oldName);
+
+    if (newName === null) return;
+
+    if (!newName.trim()) {
+        alert("Company name cannot be empty.");
+        return;
+    }
+
+    try {
+        const result = await apiFetch(`/admin/companies/${id}`, {
+            method: "PUT",
+            body: JSON.stringify({
+                company_name: newName.trim()
+            })
+        });
+
+        alert(result.message);
+        loadCompanies();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+async function toggleCompanyVerification(id, isVerified) {
+    const action = isVerified ? "verify" : "remove verification from";
+
+    if (!confirm(`Are you sure you want to ${action} this company?`)) {
+        return;
+    }
+
+    try {
+        const result = await apiFetch(`/admin/companies/${id}/verify`, {
+            method: "PUT",
+            body: JSON.stringify({
+                is_verified: isVerified
+            })
+        });
+
+        alert(result.message);
+        loadCompanies();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// APPROVE JOB
+async function approveJob(id) {
+    if (!confirm("Approve this job?")) return;
+
+    try {
+        const result = await apiFetch(`/admin/jobs/${id}/approve`, {
+            method: "PUT"
+        });
+
+        alert(result.message);
+        loadJobs();
+        loadStats();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// REJECT JOB
+async function rejectJob(id) {
+    if (!confirm("Reject this job?")) return;
+
+    try {
+        const result = await apiFetch(`/admin/jobs/${id}/reject`, {
+            method: "PUT"
+        });
+
+        alert(result.message);
+        loadJobs();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// DELETE JOB
+async function deleteJob(id) {
+    if (!confirm("Delete this job and its applications permanently?")) return;
+
+    try {
+        const result = await apiFetch(`/admin/jobs/${id}`, {
+            method: "DELETE"
+        });
+
+        alert(result.message);
+        loadJobs();
+        loadStats();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// APPLICATIONS
+async function loadApplications() {
+    const box = document.getElementById("applicationsList");
+    box.innerHTML = "Loading...";
+
+    try {
+        const applications = await apiFetch("/admin/applications");
+
+        if (!applications.length) {
+            box.innerHTML = "No applications found.";
+            return;
+        }
+
+        box.innerHTML = `
+        <div style="overflow-x:auto">
+        <table>
+        <tr>
+            <th>ID</th><th>Applicant</th><th>Email</th>
+            <th>Job</th><th>Company</th><th>Status</th>
+        </tr>
+        ${applications.map(application => `
+            <tr>
+                <td>${application.id}</td>
+                <td>${escapeHTML(application.applicant_name)}</td>
+                <td>${escapeHTML(application.email)}</td>
+                <td>${escapeHTML(application.job_title)}</td>
+                <td>${escapeHTML(application.company_name)}</td>
+                <td>${escapeHTML(application.status)}</td>
+            </tr>
+        `).join("")}
+        </table></div>`;
+
+    } catch (error) {
+        box.textContent = error.message;
+    }
+}
+
+// LOGOUT
+async function logout() {
+    try {
+        await apiFetch("/logout", { method: "POST" });
+        window.location.href = "index.html";
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+checkAdmin();
+</script>
+</body>
+</html>

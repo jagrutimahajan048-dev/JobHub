@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobHub - Company Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            margin: 0;
+            padding: 25px;
+        }
+        .container {
+            max-width: 850px;
+            margin: auto;
+        }
+        .card {
+            background: white;
+            padding: 22px;
+            margin: 18px 0;
+            border-radius: 10px;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            box-sizing: border-box;
+        }
+        button {
+            background: #2457d6;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>JobHub Company Dashboard</h1>
+    <h3 id="welcome">Loading...</h3>
+
+    <div class="card">
+        <h2>Post a New Job</h2>
+        <form id="jobForm">
+            <input id="title" placeholder="Job Title" required>
+            <input id="category" placeholder="Category" required>
+            <input id="location" placeholder="Location" required>
+            <input id="salary" placeholder="Salary">
+            <select id="jobType">
+                <option>Full Time</option>
+                <option>Part Time</option>
+                <option>Internship</option>
+            </select>
+            <textarea id="description" placeholder="Job Description" required></textarea>
+            <button type="submit">Post Job</button>
+        </form>
+        <p id="message"></p>
+    </div>
+</div>
+
+<script>
+const API = "/api";
+
+async function loadCompany() {
+    const response = await fetch(API + "/me", {
+        credentials: "include"
+    });
+
+    if (!response.ok) {
+        document.getElementById("welcome").textContent =
+            "Please login first.";
+        return;
+    }
+
+    const user = await response.json();
+    console.log("Company User Data:", user);
+
+    if (user.role !== "company") {
+        document.getElementById("welcome").textContent =
+            "Company account required.";
+        return;
+    }
+
+    document.getElementById("welcome").textContent =
+       "Welcome, " + user.company_name;
+}
+
+
+document.getElementById("jobForm").addEventListener("submit",
+async function(e) {
+    e.preventDefault();
+
+    const data = {
+        title: document.getElementById("title").value,
+        category: document.getElementById("category").value,
+        location: document.getElementById("location").value,
+        salary: document.getElementById("salary").value,
+        job_type: document.getElementById("jobType").value,
+        description: document.getElementById("description").value
+    };
+
+    try {
+        const response = await fetch(API + "/company/jobs", {
+            method: "POST",
+            credentials: "include",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data)
+        });
+
+       
+const result = await response.json();
+
+console.log("API Status:", response.status);
+console.log("API Response:", result);
+
+document.getElementById("message").textContent =
+    result.message || result.error || "Unknown response";
+
+if (response.ok) {
+    document.getElementById("jobForm").reset();
+}
+
+
+    
+} catch (error) {
+    console.error("Job Post Error:", error);
+
+    document.getElementById("message").textContent =
+        "Connection error: " + error.message;
+}
+});
+
+loadCompany();
+</script>
+</body>
+</html>

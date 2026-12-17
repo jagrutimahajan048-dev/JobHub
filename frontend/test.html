@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JobHub API Testing</title>
+    <style>
+        body {
+            font-family: Arial;
+            max-width: 450px;
+            margin: 30px auto;
+            padding: 15px;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin: 7px 0;
+            box-sizing: border-box;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        pre {
+            background: #eee;
+            padding: 12px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<h2>JobHub Registration</h2>
+
+<input id="name" placeholder="Full Name">
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+
+<select id="role">
+    <option value="client">Client</option>
+    <option value="company">Company</option>
+</select>
+
+<input id="company" placeholder="Company Name (for Company only)">
+
+<button onclick="register()">Register</button>
+
+<hr>
+
+<h2>JobHub Login</h2>
+
+<input id="loginEmail" type="email" placeholder="Email">
+<input id="loginPassword" type="password" placeholder="Password">
+
+<button onclick="login()">Login</button>
+
+<pre id="result">API response will appear here.</pre>
+
+<script>
+const API = "/api";
+async function register() {
+    const role = document.getElementById("role").value;
+
+    const data = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        password: document.getElementById("password").value,
+        role: role
+    };
+
+    if (role === "company") {
+        data.company_name = document.getElementById("company").value;
+    }
+
+    try {
+        const response = await fetch(API + "/register", {
+            method: "POST",
+            credentials: "include",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+        document.getElementById("result").textContent =
+            "Status: " + response.status + "\n" +
+            JSON.stringify(result, null, 2);
+    } catch (error) {
+        document.getElementById("result").textContent = error.message;
+    }
+}
+
+async function login() {
+    try {
+        const response = await fetch(API + "/login", {
+        method: "POST",
+        credentials: "include",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+             email: document.getElementById("loginEmail").value,
+              password: document.getElementById("loginPassword").value
+    })
+});
+        const result = await response.json();
+        document.getElementById("result").textContent =
+            "Status: " + response.status + "\n" +
+            JSON.stringify(result, null, 2);
+    } catch (error) {
+        document.getElementById("result").textContent = error.message;
+    }
+}
+</script>
+
+</body>
+</html>
