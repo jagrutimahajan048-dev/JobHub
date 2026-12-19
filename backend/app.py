@@ -10,29 +10,17 @@ from werkzeug.security import generate_password_hash, check_password_hash
 app = Flask(__name__)
 
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
+if not app.config["SECRET_KEY"]:
+    raise RuntimeError("SECRET_KEY environment variable is required")
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = False
-
-
-CORS(
-    app,
-    resources={
-        r"/api/*": {
-            "origins": [
-                "http://127.0.0.1:5501"
-            ]
-        }
-    },
-    supports_credentials=True
-)
+app.config["SESSION_COOKIE_SECURE"] = True
+CORS(app, supports_credentials=True)
 
 
 # Database configuration
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATABASE_DIR = BASE_DIR / "database"
 DATABASE_DIR.mkdir(exist_ok=True)
-
-app.config["SECRET_KEY"] = "jobhub-development-key"
 
 app.config["SQLALCHEMY_DATABASE_URI"] = (
     "sqlite:///" + (DATABASE_DIR / "jobhub.db").as_posix()
