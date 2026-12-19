@@ -1,3 +1,4 @@
+from uuid import uuid4
 from flask import send_from_directory
 from werkzeug.utils import secure_filename
 import os
@@ -585,6 +586,139 @@ def view_resume():
         as_attachment=False
     )
 
+
+# APPLY FOR JOB WITH RESUME
+
+@app.route("/api/apply", methods=["POST"])
+def apply_for_job():
+
+    user_id = session.get("user_id")
+
+    if not user_id:
+        return jsonify({"error": "Please login first"}), 401
+
+    user = db.session.get(User, user_id)
+
+    if not user or user.role != "client":
+        return jsonify({"error": "Client account required"}), 403
+
+    # Check profile completion
+    required_fields = {
+        "Phone": user.phone,
+        "Location": user.location,
+        "Education": user.education,
+        "College": user.college,
+        "Skills": user.skills
+    }
+
+    missing_fields = [
+        field for field, value in required_fields.items()
+        if not value or not value.strip()
+    ]
+
+    if missing_fields:
+        return jsonify({
+            "error": "Please complete your profile before applying.",
+            "profile_incomplete": True,
+            "missing_fields": missing_fields
+        }), 400
+
+    job_id = request.form.get("job_id", type=int)
+
+    if not job_id:
+        return jsonify({"error": "Invalid job selection"}), 400
+
+    job = db.session.get(Job, job_id)
+
+    if not job or job.status != "Active":
+        return jsonify({"error": "This job is not available"}), 404
+
+    # Prevent duplicate applications
+    existing = Application.query.filter_by(
+        job_id=job_id,
+        user_id=user_id
+    ).first()
+
+    if existing:
+        return jsonify({"error": "You have already applied for this job"}), 409
+
+    # Resume is compulsory for each application
+    if "resume" not in request.files:
+        return jsonify({"error": "Please upload your resume"}), 400
+
+    file = request.files["resume"]
+
+    if not file.filename:
+        return jsonify({"error": "Please select a resume"}), 400
+
+    if not file.filename.lower().endswith(".pdf"):
+        return jsonify({"error": "Only PDF resumes are allowed"}), 400
+
+    if file.stream.read(5) != b"%PDF-":
+        return jsonify({"error": "Invalid PDF file"}), 400
+
+    file.stream.seek(0)
+
+    filename = f"application_{user.id}_{job.id}_{uuid4().hex}.pdf"
+
+    application_folder = (
+        Path(__file__).resolve().parent
+        / "uploads"
+        / "applications"
+    )
+
+    application_folder.mkdir(parents=True, exist_ok=True)
+
+    file.save(application_folder / filename)
+
+    application = Application(
+        job_id=job.id,
+        user_id=user.id,
+        resume=filename,
+        status="pending"
+    )
+
+    db.session.add(application)
+    db.session.commit()
+
+    return jsonify({
+        "message": "Job application submitted successfully!",
+        "application_id": application.id
+    }), 201
+
+
+# CLIENT - MY APPLICATIONS
+
+@app.route("/api/my-applications", methods=["GET"])
+def my_applications():
+
+    user_id = session.get("user_id")
+
+    if not user_id:
+        return jsonify({"error": "Please login first"}), 401
+
+    applications = db.session.query(
+        Application, Job, Company
+    ).join(
+        Job, Application.job_id == Job.id
+    ).join(
+        Company, Job.company_id == Company.id
+    ).filter(
+        Application.user_id == user_id
+    ).order_by(Application.id.desc()).all()
+
+    return jsonify([
+        {
+            "id": application.id,
+            "job_id": job.id,
+            "title": job.title,
+            "company": company.company_name,
+            "location": job.location or "",
+            "status": application.status
+        }
+        for application, job, company in applications
+    ])
+
 # USER LOGOUT
 @app.route("/api/logout", methods=["POST"])
 def logout():
@@ -689,6 +823,11 @@ def routes_check():
 @app.route("/test")
 def test():
     return "JobHub Test Working!"
+
+@app.route("/<path:filename>")
+def frontend_files(filename):
+    return send_from_directory(BASE_DIR / "frontend", filename)
+
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()

@@ -648,7 +648,78 @@ box-shadow:0 12px 25px #27284a13
         <p>No saved jobs yet.</p>
     </div>
 </section>
+<!-- APPLY FOR JOB POPUP -->
+<div id="applyModal" style="
+    display:none;
+    position:fixed;
+    inset:0;
+    background:#0009;
+    z-index:999;
+    justify-content:center;
+    align-items:center;
+    padding:15px;
+">
+    <div style="
+        background:white;
+        width:100%;
+        max-width:550px;
+        max-height:90vh;
+        overflow-y:auto;
+        padding:25px;
+        border-radius:16px;
+    ">
+        <h2 style="margin-bottom:8px;">Apply for Job</h2>
+        <p id="applyJobTitle" style="color:#6555d9;margin-bottom:20px;"></p>
 
+        <form id="applyForm">
+            <input type="hidden" id="applyJobId">
+
+            <label>Full Name</label>
+            <input id="applyName" required>
+
+            <label>Email</label>
+            <input id="applyEmail" type="email" required>
+
+            <label>Phone Number</label>
+            <input id="applyPhone" type="tel" required>
+
+            <label>Location</label>
+            <input id="applyLocation" required>
+
+            <label>Education</label>
+            <input id="applyEducation" required>
+
+            <label>College</label>
+            <input id="applyCollege" required>
+
+            <label>Technical Skills</label>
+            <textarea id="applySkills" rows="3" required></textarea>
+
+            <label>Upload Resume (PDF only)</label>
+            <input
+                type="file"
+                id="applyResume"
+                accept=".pdf,application/pdf"
+                required
+            >
+            <small>Maximum file size: 5 MB</small>
+
+            <p id="applyMessage" style="margin-top:12px;"></p>
+
+            <button type="submit" class="btn">
+                Submit Application
+            </button>
+
+            <button
+                type="button"
+                class="btn secondary"
+                onclick="closeApplyModal()"
+            >
+                Cancel
+            </button>
+        </form>
+    </div>
+</div>
 <!-- My Applications Section -->
 <section id="applications" class="applications-section">
 
@@ -752,6 +823,110 @@ function hideEdit(){
     document.getElementById("editForm").style.display="none";
 }
 
+function openApplyModal(job) {
+    const required = ["phone", "location", "education", "college", "skills"];
+
+    const missing = required.filter(field =>
+        !currentUser[field] || !String(currentUser[field]).trim()
+    );
+
+    if (missing.length > 0) {
+        alert("Please complete your profile first: " + missing.join(", "));
+        showEdit();
+        document.getElementById("profile").scrollIntoView({
+            behavior: "smooth"
+        });
+        return;
+    }
+
+    document.getElementById("applyJobId").value = job.id;
+    document.getElementById("applyJobTitle").textContent =
+        job.title + " - " + (job.company || job.company_name || "");
+
+    document.getElementById("applyName").value = currentUser.name || "";
+    document.getElementById("applyEmail").value = currentUser.email || "";
+    document.getElementById("applyPhone").value = currentUser.phone || "";
+    document.getElementById("applyLocation").value = currentUser.location || "";
+    document.getElementById("applyEducation").value = currentUser.education || "";
+    document.getElementById("applyCollege").value = currentUser.college || "";
+    document.getElementById("applySkills").value = currentUser.skills || "";
+
+    document.getElementById("applyResume").value = "";
+    document.getElementById("applyMessage").textContent = "";
+
+    document.getElementById("applyModal").style.display = "flex";
+}
+
+function closeApplyModal() {
+    document.getElementById("applyModal").style.display = "none";
+}
+document.getElementById("applyForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const file = document.getElementById("applyResume").files[0];
+    const msg = document.getElementById("applyMessage");
+
+    if (!file) {
+        msg.textContent = "Please upload your resume.";
+        return;
+    }
+
+    if (!file.name.toLowerCase().endsWith(".pdf") ||
+        file.type !== "application/pdf") {
+        msg.textContent = "Only PDF files are allowed.";
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        msg.textContent = "Resume size must be below 5 MB.";
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("job_id", document.getElementById("applyJobId").value);
+    formData.append("resume", file);
+
+    msg.textContent = "Submitting application...";
+
+    try {
+        const response = await fetch(API + "/apply", {
+            method: "POST",
+            credentials: "include",
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            if (result.profile_incomplete) {
+                closeApplyModal();
+                showEdit();
+
+                document.getElementById("profile").scrollIntoView({
+                    behavior: "smooth"
+                });
+
+                alert("Please complete your profile: " +
+                    (result.missing_fields || []).join(", "));
+            } else {
+                msg.textContent = result.error || "Application failed.";
+            }
+            return;
+        }
+
+        msg.textContent = result.message || "Application submitted successfully!";
+        
+        await loadApplications();
+
+        setTimeout(() => {
+            closeApplyModal();
+        }, 1500);
+
+    } catch (error) {
+        console.error(error);
+        msg.textContent = "Unable to connect to server.";
+    }
+});
 async function saveProfile(){
     const data = {
         phone:document.getElementById("phone").value,
@@ -846,8 +1021,11 @@ async function loadJobs() {
 
                 saveButton.textContent = "✓ Saved";
             };
-
-            card.append(title, company, location, salary, type, saveButton);
+            const applyButton = document.createElement("button");
+                applyButton.className = "btn";
+                applyButton.textContent = "Apply Now";
+                applyButton.onclick = () => openApplyModal(job);
+            card.append(title, company, location, salary, type, saveButton, applyButton);
             list.appendChild(card);
         });
 
@@ -954,56 +1132,81 @@ function loadSavedJobs() {
         list.appendChild(card);
     });
 }
-
-function loadApplications() {
-    const user = JSON.parse(
-        localStorage.getItem("jobhubUser") || "{}"
-    );
-
-    const allApplications = JSON.parse(
-        localStorage.getItem("jobhubApplications") || "[]"
-    );
-
-    const myApplications = allApplications.filter(
-        app => app.email === (currentUser.email || user.email)
-    );
-
+async function loadApplications() {
     const list = document.getElementById("applicationsList");
 
-    const total = myApplications.length;
+    list.innerHTML = "<p>Loading applications...</p>";
 
-    const pending = myApplications.filter(
-        app => !app.status || app.status.toLowerCase() === "pending"
-    ).length;
+    try {
+        const response = await fetch(API + "/my-applications", {
+            credentials: "include"
+        });
 
-    document.getElementById("appliedCount").textContent = total;
-    document.getElementById("totalApplications").textContent = total;
-    document.getElementById("pendingApplications").textContent = pending;
+        const result = await response.json();
 
-    if (total === 0) {
-        list.innerHTML = `
-            <div class="empty-applications">
-                <div style="font-size:38px;">📂</div>
-                <h3>No Applications Yet</h3>
-                <p>Apply for jobs to see your applications here.</p>
-            </div>`;
-        return;
+        if (!response.ok) {
+            list.innerHTML = "<p>" +
+                (result.error || "Unable to load applications.") +
+                "</p>";
+            return;
+        }
+
+        const applications = Array.isArray(result)
+            ? result
+            : (result.applications || []);
+
+        const total = applications.length;
+
+        const pending = applications.filter(app =>
+            (app.status || "").toLowerCase() === "pending"
+        ).length;
+
+        document.getElementById("appliedCount").textContent = total;
+        document.getElementById("totalApplications").textContent = total;
+        document.getElementById("pendingApplications").textContent = pending;
+
+        if (total === 0) {
+            list.innerHTML = `
+                <div class="empty-applications">
+                    <div style="font-size:38px;">📂</div>
+                    <h3>No Applications Yet</h3>
+                    <p>Apply for jobs to see your applications here.</p>
+                </div>`;
+            return;
+        }
+
+        list.innerHTML = "";
+
+        applications.forEach(app => {
+            const card = document.createElement("div");
+            card.className = "application-card";
+
+            const details = document.createElement("div");
+
+            const title = document.createElement("h3");
+            title.textContent = app.title || "Job Opportunity";
+
+            const company = document.createElement("p");
+            company.textContent = "🏢 Company: " + (app.company || "Company");
+
+            const location = document.createElement("p");
+            location.textContent = "📍 Location: " + (app.location || "Not specified");
+
+            const status = document.createElement("span");
+            status.className = "application-status";
+            status.textContent = app.status || "Pending";
+
+            details.append(title, company, location);
+            card.append(details, status);
+            list.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Applications loading error:", error);
+        list.innerHTML = "<p>Backend connection failed.</p>";
     }
-
-    list.innerHTML = myApplications.map(app => `
-        <div class="application-card">
-            <div>
-                <h3>${app.title || "Job Opportunity"}</h3>
-                <p>🏢 Company: ${app.company || "Company"}</p>
-                <p>📧 Email: ${app.email || ""}</p>
-            </div>
-
-            <span class="application-status">
-                ${app.status || "Pending"}
-            </span>
-        </div>
-    `).join("");
 }
+
 
 loadUser().then(() => {
     loadApplications();
