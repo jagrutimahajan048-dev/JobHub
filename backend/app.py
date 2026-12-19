@@ -828,23 +828,23 @@ def test():
 def frontend_files(filename):
     return send_from_directory(BASE_DIR / "frontend", filename)
 
+from sqlalchemy import inspect, text
+
+with app.app_context():
+    db.create_all()
+
+    inspector = inspect(db.engine)
+    columns = [col["name"] for col in inspector.get_columns("user")]
+
+    if "resume_filename" not in columns:
+        db.session.execute(
+            text("ALTER TABLE user ADD COLUMN resume_filename VARCHAR(255)")
+        )
+        db.session.commit()
+        print("Resume column added successfully!")
+
+    print("JobHub Database Created Successfully!")
+
+
 if __name__ == "__main__":
-    with app.app_context():
-        db.create_all()
-
-        from sqlalchemy import inspect, text
-
-        inspector = inspect(db.engine)
-        columns = [col["name"] for col in inspector.get_columns("user")]
-
-        if "resume_filename" not in columns:
-            db.session.execute(
-                text("ALTER TABLE user ADD COLUMN resume_filename VARCHAR(255)")
-            )
-            db.session.commit()
-            print("Resume column added successfully!")
-
-        print("JobHub Database Created Successfully!")
-
     app.run(debug=False, use_reloader=False)
-    
