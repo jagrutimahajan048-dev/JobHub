@@ -9,7 +9,7 @@ from pathlib import Path
 from werkzeug.security import generate_password_hash, check_password_hash
 app = Flask(__name__)
 
-app.config["SECRET_KEY"] = "jobhub-development-key"
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = False
 
