@@ -4,3 +4,4 @@ Flask-Cors
 gunicorn
 Werkzeug
 python-dotenv
+psycopg[binary]>=3.2,<4
