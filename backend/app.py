@@ -770,52 +770,6 @@ def test():
         "message": "JobHub is working successfully!"
     })
 
-# TEMPORARY ONE-TIME ADMIN SETUP
-@app.route("/api/setup-admin", methods=["POST"])
-def setup_admin():
-
-    setup_token = os.getenv("ADMIN_SETUP_TOKEN")
-    received_token = request.headers.get("X-Setup-Token", "")
-
-    if not setup_token:
-        return jsonify({"error": "Admin setup is disabled"}), 403
-
-    if not secrets.compare_digest(setup_token, received_token):
-        return jsonify({"error": "Unauthorized"}), 401
-
-    data = request.get_json(silent=True) or {}
-
-    email = data.get("email", "").strip().lower()
-    password = data.get("password", "")
-
-    if not email or len(password) < 12:
-        return jsonify({
-            "error": "Valid email and password of at least 12 characters required"
-        }), 400
-
-    if User.query.filter_by(role="admin").first():
-        return jsonify({
-            "error": "An admin account already exists"
-        }), 409
-
-    if User.query.filter_by(email=email).first():
-        return jsonify({
-            "error": "This email is already registered"
-        }), 409
-
-    admin = User(
-        name="JobHub Admin",
-        email=email,
-        password=generate_password_hash(password),
-        role="admin"
-    )
-
-    db.session.add(admin)
-    db.session.commit()
-
-    return jsonify({
-        "message": "Admin account created successfully"
-    }), 201
 # CREATE DATABASE TABLES
 with app.app_context():
 
