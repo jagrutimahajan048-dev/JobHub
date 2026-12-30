@@ -16,10 +16,18 @@ app.config["SECRET_KEY"] = os.environ.get(
     "jobhub-development-key"
 )
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = os.getenv("RENDER") == "true"
-
-CORS(app, supports_credentials=True)
-
+app.config["SESSION_COOKIE_SECURE"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "None"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+CORS(
+    app,
+    resources={
+        r"/api/*": {
+            "origins": ["https://jobhub-frontend-rmky.onrender.com"]
+        }
+    },
+    supports_credentials=True
+)
 # Database configuration
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATABASE_DIR = BASE_DIR / "database"
