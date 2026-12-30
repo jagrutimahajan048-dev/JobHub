@@ -1,5 +1,5 @@
 let jobs = [];
-const API = "/api";
+const API = "https://jobhub-5fnm.onrender.com/api";
 // Get logged-in user
 function getCurrentUser() {
     return JSON.parse(localStorage.getItem("jobhubUser") || "null");
