@@ -388,6 +388,62 @@ async function toggleCompanyVerification(id, isVerified) {
     }
 }
 
+// LOAD ALL COMPANY JOBS
+async function loadJobs() {
+    const box = document.getElementById("jobsList");
+    box.innerHTML = "Loading jobs...";
+
+    try {
+        const response = await apiFetch("/admin/jobs");
+        const jobs = Array.isArray(response) ? response : (response.jobs || []);
+
+        if (!jobs.length) {
+            box.innerHTML = "No job postings found.";
+            return;
+        }
+
+        box.innerHTML = `
+        <div style="overflow-x:auto">
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Job Title</th>
+                <th>Company</th>
+                <th>Location</th>
+                <th>Salary</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+
+            ${jobs.map(job => {
+                const status = String(job.status || "Pending");
+                const isPending = status.toLowerCase() === "pending";
+
+                return `
+                <tr>
+                    <td>${job.id}</td>
+                    <td>${escapeHTML(job.title)}</td>
+                    <td>${escapeHTML(job.company_name || job.company || "N/A")}</td>
+                    <td>${escapeHTML(job.location || "N/A")}</td>
+                    <td>${escapeHTML(job.salary || "Not specified")}</td>
+                    <td>${escapeHTML(status)}</td>
+                    <td>
+                        ${isPending ? `
+                            <button onclick="approveJob(${job.id})">Approve</button>
+                            <button onclick="rejectJob(${job.id})">Reject</button>
+                        ` : ""}
+                        <button onclick="deleteJob(${job.id})">Delete</button>
+                    </td>
+                </tr>`;
+            }).join("")}
+        </table>
+        </div>`;
+
+    } catch (error) {
+        box.textContent = "Unable to load jobs: " + error.message;
+    }
+}
+
 // APPROVE JOB
 async function approveJob(id) {
     if (!confirm("Approve this job?")) return;
